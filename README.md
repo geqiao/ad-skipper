@@ -57,6 +57,9 @@ adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml
 grep -o '<node[^>]*>' ui.xml | grep -i -E 'skip|überspringen|跳过|略過'
 ```
 
+If the dump fails with "could not get idle state", the playing video keeps the screen busy. Pause
+the ad (the skip button stays on screen) and run it again.
+
 Each node shows a `resource-id`, a `text` and a `content-desc`. Add the button's `resource-id` to
 `SKIP_BUTTON_IDS` in [SkipAdService.kt](app/src/main/java/app/adskipper/SkipAdService.kt); it is
 the same in every language. If the button has no ID, add its exact `text` or `content-desc` to
