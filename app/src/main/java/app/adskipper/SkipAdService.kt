@@ -20,9 +20,11 @@ import android.view.accessibility.AccessibilityWindowInfo
  */
 class SkipAdService : AccessibilityService() {
 
-    private var lastSkipAt = 0L
+    private var lastTapAt = 0L
+    private var tappedButton = ""
     private val handler = Handler(Looper.getMainLooper())
     private val search = Runnable { skipIfShown() }
+    private val check = Runnable { checkSkipped() }
 
     /**
      * Searches once per burst of events, [SEARCH_DELAY_MS] after its first one. YouTube changes its
@@ -31,7 +33,7 @@ class SkipAdService : AccessibilityService() {
      * YouTube's views several times for each of them.
      */
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
-        if (SystemClock.uptimeMillis() - lastSkipAt < COOLDOWN_MS || handler.hasCallbacks(search)) return
+        if (SystemClock.uptimeMillis() - lastTapAt < COOLDOWN_MS || handler.hasCallbacks(search)) return
         handler.postDelayed(search, SEARCH_DELAY_MS)
     }
 
@@ -39,17 +41,36 @@ class SkipAdService : AccessibilityService() {
 
     override fun onDestroy() {
         handler.removeCallbacks(search)
+        handler.removeCallbacks(check)
         super.onDestroy()
     }
 
     private fun skipIfShown() {
-        val button = youTubeRoots().firstNotNullOfOrNull(::findSkipButton) ?: return
+        val button = findShownSkipButton(youTubeRoots()) ?: return
         if (tap(button)) {
-            lastSkipAt = SystemClock.uptimeMillis()
-            SkipStats.recordSkip(this)
-            Log.i(TAG, "Skipped an ad: ${button.viewIdResourceName ?: button.text ?: button.contentDescription}")
+            lastTapAt = SystemClock.uptimeMillis()
+            tappedButton = "${button.viewIdResourceName ?: button.text ?: button.contentDescription}"
+            handler.postDelayed(check, COOLDOWN_MS)
         }
     }
+
+    /**
+     * Counts a skip only once the button has gone. A tap is accepted before anything happens, so
+     * counting taps would also count the ones that skipped nothing.
+     */
+    private fun checkSkipped() {
+        val roots = youTubeRoots()
+        when {
+            roots.isEmpty() -> Log.i(TAG, "YouTube left the screen after the tap on $tappedButton; not counted")
+            findShownSkipButton(roots) != null -> Log.w(TAG, "Tapped $tappedButton, but it is still on screen")
+            else -> {
+                SkipStats.recordSkip(this)
+                Log.i(TAG, "Skipped an ad: $tappedButton")
+            }
+        }
+    }
+
+    private fun findShownSkipButton(roots: List<AccessibilityNodeInfo>) = roots.firstNotNullOfOrNull(::findSkipButton)
 
     /**
      * YouTube's windows, so the skip also works in picture-in-picture and split screen. Only app
@@ -110,8 +131,11 @@ class SkipAdService : AccessibilityService() {
         const val COOLDOWN_MS = 1_000L
         const val TAP_DURATION_MS = 50L
 
-        /** How long events are gathered before one search: at most ten searches a second. */
-        const val SEARCH_DELAY_MS = 100L
+        /**
+         * How long events are gathered before one search: at most four searches a second. The
+         * button only appears after a countdown of several seconds, so the wait goes unnoticed.
+         */
+        const val SEARCH_DELAY_MS = 250L
 
         /** The found node, its parent and grandparent: enough to reach the button around a label. */
         const val CLICK_LEVELS = 3

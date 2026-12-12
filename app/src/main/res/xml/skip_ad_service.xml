@@ -2,7 +2,7 @@
 <!--
     Listens to the YouTube app only. notificationTimeout stays 0: the timeout never holds back
     content-change events, it only delays each of them. The service gathers events itself and
-    searches at most every 100 ms.
+    searches at most every 250 ms.
 -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeWindowContentChanged|typeWindowStateChanged"
