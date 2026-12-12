@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ad Skipper</string>
+    <string name="service_description">Taps the skip button in YouTube ads as soon as it appears. It only looks at the YouTube app, and it has no internet access, so it can\'t send anything it sees.</string>
+    <string name="status_on">Skipping is on.</string>
+    <string name="status_off">Skipping is off. Turn on Ad Skipper in the accessibility settings.</string>
+    <string name="ads_skipped">Ads skipped: %1$d</string>
+    <string name="open_settings">Open accessibility settings</string>
+    <string name="restricted_hint">Is the Ad Skipper switch greyed out? Open Settings → Apps → Ad Skipper, tap ⋮ and choose \"Allow restricted settings\", then try again.</string>
+</resources>
