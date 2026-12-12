@@ -25,7 +25,14 @@ The APK ends up in `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Install on the phone
 
-`adb` is in `~/Android/Sdk/platform-tools`. Either way works:
+`adb` is in `~/Android/Sdk/platform-tools`, which is not on the `PATH`. Add it in the shell you
+use for the `adb` commands in this README:
+
+```sh
+export PATH="$PATH:$HOME/Android/Sdk/platform-tools"
+```
+
+Either way works:
 
 - **USB:** turn on USB debugging on the phone (Settings → About phone → tap "Build number" seven
   times, then Developer options → USB debugging), plug it in and run

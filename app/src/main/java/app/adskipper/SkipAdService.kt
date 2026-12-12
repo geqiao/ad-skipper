@@ -4,10 +4,13 @@ import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
 import android.graphics.Rect
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 
 /**
  * Watches the YouTube app and taps its skip button the moment the button appears.
@@ -18,24 +21,44 @@ import android.view.accessibility.AccessibilityNodeInfo
 class SkipAdService : AccessibilityService() {
 
     private var lastSkipAt = 0L
+    private val handler = Handler(Looper.getMainLooper())
+    private val search = Runnable { skipIfShown() }
 
+    /**
+     * Searches once per burst of events, [SEARCH_DELAY_MS] after its first one. YouTube changes its
+     * screen many times a second, and the system doesn't hold back content-change events (the
+     * notificationTimeout only delays them), so searching on every event would walk through all of
+     * YouTube's views several times for each of them.
+     */
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
-        val now = SystemClock.uptimeMillis()
-        if (now - lastSkipAt < COOLDOWN_MS) return
+        if (SystemClock.uptimeMillis() - lastSkipAt < COOLDOWN_MS || handler.hasCallbacks(search)) return
+        handler.postDelayed(search, SEARCH_DELAY_MS)
+    }
 
+    override fun onInterrupt() = Unit
+
+    override fun onDestroy() {
+        handler.removeCallbacks(search)
+        super.onDestroy()
+    }
+
+    private fun skipIfShown() {
         val button = youTubeRoots().firstNotNullOfOrNull(::findSkipButton) ?: return
         if (tap(button)) {
-            lastSkipAt = now
+            lastSkipAt = SystemClock.uptimeMillis()
             SkipStats.recordSkip(this)
             Log.i(TAG, "Skipped an ad: ${button.viewIdResourceName ?: button.text ?: button.contentDescription}")
         }
     }
 
-    override fun onInterrupt() = Unit
-
-    /** YouTube's windows, so the skip also works in picture-in-picture and split screen. */
+    /**
+     * YouTube's windows, so the skip also works in picture-in-picture and split screen. Only app
+     * windows are opened: the status bar, navigation bar and keyboard never hold the button.
+     */
     private fun youTubeRoots(): List<AccessibilityNodeInfo> {
-        val roots = windows.mapNotNull { it.root }.filter { it.isYouTube() }
+        val roots = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+            .mapNotNull { it.root }
+            .filter { it.isYouTube() }
         return roots.ifEmpty { listOfNotNull(rootInActiveWindow?.takeIf { it.isYouTube() }) }
     }
 
@@ -43,19 +66,23 @@ class SkipAdService : AccessibilityService() {
         for (id in SKIP_BUTTON_IDS) {
             root.findAccessibilityNodeInfosByViewId(id).firstOrNull { it.isVisibleToUser }?.let { return it }
         }
-        for (label in SKIP_BUTTON_LABELS) {
-            // The search also finds text that only contains the label; keep exact matches, so a
+        for (query in SKIP_LABEL_QUERIES) {
+            // The search also finds text that only contains the query; keep exact labels, so a
             // video titled "Skip the intro" is never tapped.
-            root.findAccessibilityNodeInfosByText(label)
-                .firstOrNull { it.isVisibleToUser && (it.text.isLabel(label) || it.contentDescription.isLabel(label)) }
+            root.findAccessibilityNodeInfosByText(query)
+                .firstOrNull { it.isVisibleToUser && (it.text.isSkipLabel() || it.contentDescription.isSkipLabel()) }
                 ?.let { return it }
         }
         return null
     }
 
-    /** Clicks the button the way a screen reader does, or taps its centre if that is refused. */
+    /**
+     * Clicks the button the way a screen reader does, or taps its centre if nothing close by takes
+     * the click. Further up than [CLICK_LEVELS] sit the player and whole cards, and clicking those
+     * would pause the video or open something else instead of skipping.
+     */
     private fun tap(button: AccessibilityNodeInfo): Boolean {
-        val clickable = generateSequence(button) { it.parent }.firstOrNull { it.isClickable }
+        val clickable = generateSequence(button) { it.parent }.take(CLICK_LEVELS).firstOrNull { it.isClickable }
         if (clickable?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) return true
 
         val bounds = Rect().also(button::getBoundsInScreen)
@@ -69,8 +96,8 @@ class SkipAdService : AccessibilityService() {
 
     private fun AccessibilityNodeInfo.isYouTube() = packageName?.toString() == YOUTUBE_PACKAGE
 
-    private fun CharSequence?.isLabel(label: String) =
-        this != null && toString().trim().equals(label, ignoreCase = true)
+    private fun CharSequence?.isSkipLabel() =
+        this != null && toString().trim().let { text -> SKIP_BUTTON_LABELS.any { it.equals(text, ignoreCase = true) } }
 
     private companion object {
         const val TAG = "AdSkipper"
@@ -82,6 +109,12 @@ class SkipAdService : AccessibilityService() {
          */
         const val COOLDOWN_MS = 1_000L
         const val TAP_DURATION_MS = 50L
+
+        /** How long events are gathered before one search: at most ten searches a second. */
+        const val SEARCH_DELAY_MS = 100L
+
+        /** The found node, its parent and grandparent: enough to reach the button around a label. */
+        const val CLICK_LEVELS = 3
 
         /** View IDs of the skip button. They don't depend on the phone's language. */
         val SKIP_BUTTON_IDS = listOf(
@@ -95,5 +128,14 @@ class SkipAdService : AccessibilityService() {
             "Überspringen", "Werbung überspringen", "Anzeige überspringen",
             "跳过", "跳过广告", "略過", "略過廣告",
         )
+
+        /**
+         * What the label search looks for. Each search walks all of YouTube's views, and it finds
+         * any text that contains the query, ignoring case, so a label that contains another one
+         * ("Skip ad" contains "Skip") needs no search of its own.
+         */
+        val SKIP_LABEL_QUERIES = SKIP_BUTTON_LABELS.filter { label ->
+            SKIP_BUTTON_LABELS.none { it != label && label.contains(it, ignoreCase = true) }
+        }
     }
 }
