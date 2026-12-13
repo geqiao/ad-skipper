@@ -3,6 +3,8 @@
     <string name="app_name">Ad Skipper</string>
     <string name="service_description">Taps the skip button in YouTube ads as soon as it appears. It only looks at the YouTube app, and it has no internet access, so it can\'t send anything it sees.</string>
     <string name="status_on">Skipping is on.</string>
+    <string name="status_checking">Checking…</string>
+    <string name="status_not_running">Ad Skipper is turned on but isn\'t running, which can happen after an update. Turn it off and on again in Android\'s accessibility settings.</string>
     <string name="status_off">Skipping is off. Turn on Ad Skipper in the accessibility settings.</string>
     <string name="ads_skipped">Ads skipped: %1$d</string>
     <string name="open_settings">Turn on or off in Android settings</string>

@@ -57,14 +57,22 @@ class SkipAdService : AccessibilityService() {
     @SuppressLint("InlinedApi")
     override fun onServiceConnected() {
         registerReceiver(dumpReceiver, IntentFilter(ACTION_DUMP), Manifest.permission.DUMP, null, RECEIVER_EXPORTED)
+        running = this
     }
 
     override fun onDestroy() {
+        if (running === this) running = null
         handler.removeCallbacks(search)
         handler.removeCallbacks(check)
         runCatching { unregisterReceiver(dumpReceiver) }
         super.onDestroy()
     }
+
+    /**
+     * Whether Android lets the service see the screen at all. After an update Android can keep the
+     * service connected but blind: it gets no windows, not even the app's own screen in front.
+     */
+    fun seesScreen(): Boolean = windows.isNotEmpty() || rootInActiveWindow != null
 
     private fun skipIfShown() {
         val button = findShownSkipButton(youTubeRoots()) ?: return
@@ -181,39 +189,44 @@ class SkipAdService : AccessibilityService() {
     private fun CharSequence?.isSkipLabel() =
         this != null && toString().trim().let { text -> SKIP_BUTTON_LABELS.any { it.equals(text, ignoreCase = true) } }
 
-    private companion object {
-        const val TAG = "AdSkipper"
-        const val DUMP_TAG = "AdSkipperDump"
-        const val ACTION_DUMP = "io.github.geqiao.adskipper.DUMP"
-        const val YOUTUBE_PACKAGE = "com.google.android.youtube"
+    companion object {
+        /** The connected service, for the app's screen to check on; null while none is connected. */
+        @Volatile
+        var running: SkipAdService? = null
+            private set
+
+        private const val TAG = "AdSkipper"
+        private const val DUMP_TAG = "AdSkipperDump"
+        private const val ACTION_DUMP = "io.github.geqiao.adskipper.DUMP"
+        private const val YOUTUBE_PACKAGE = "com.google.android.youtube"
 
         /**
          * The button stays on screen for a moment after the tap. Without a pause the service would
          * tap it again, and a second tap can land on the video behind it and pause the video.
          */
-        const val COOLDOWN_MS = 1_000L
-        const val TAP_DURATION_MS = 50L
+        private const val COOLDOWN_MS = 1_000L
+        private const val TAP_DURATION_MS = 50L
 
         /**
          * How long events are gathered before one search: at most four searches a second. The
          * button only appears after a countdown of several seconds, so the wait goes unnoticed.
          */
-        const val SEARCH_DELAY_MS = 250L
+        private const val SEARCH_DELAY_MS = 250L
 
         /** The found node, its parent and grandparent: enough to reach the button around a label. */
-        const val CLICK_LEVELS = 3
+        private const val CLICK_LEVELS = 3
 
         /** The video player; ads and their skip button are drawn inside it (YouTube 21.49). */
-        const val PLAYER_ID = "$YOUTUBE_PACKAGE:id/watch_player"
+        private const val PLAYER_ID = "$YOUTUBE_PACKAGE:id/watch_player"
 
         /** View IDs of the skip button (YouTube 21.49). They don't depend on the phone's language. */
-        val SKIP_BUTTON_IDS = listOf("$YOUTUBE_PACKAGE:id/skip_ad_button")
+        private val SKIP_BUTTON_IDS = listOf("$YOUTUBE_PACKAGE:id/skip_ad_button")
 
         /**
          * Exact labels of the skip button, ignoring case, in the languages YouTube may show. YouTube
          * 21.49 in Chinese shows "跳过" with the description "跳过广告"; the others are unconfirmed.
          */
-        val SKIP_BUTTON_LABELS = listOf(
+        private val SKIP_BUTTON_LABELS = listOf(
             "Skip", "Skip ad", "Skip ads",
             "Überspringen", "Werbung überspringen", "Anzeige überspringen",
             "跳过", "跳过广告", "略過", "略過廣告",
@@ -224,7 +237,7 @@ class SkipAdService : AccessibilityService() {
          * any text that contains the query, ignoring case, so a label that contains another one
          * ("Skip ad" contains "Skip") needs no search of its own.
          */
-        val SKIP_LABEL_QUERIES = SKIP_BUTTON_LABELS.filter { label ->
+        private val SKIP_LABEL_QUERIES = SKIP_BUTTON_LABELS.filter { label ->
             SKIP_BUTTON_LABELS.none { it != label && label.contains(it, ignoreCase = true) }
         }
     }
