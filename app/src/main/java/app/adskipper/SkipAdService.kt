@@ -133,17 +133,17 @@ class SkipAdService : AccessibilityService() {
     }
 
     /**
-     * Looks inside the video player, where the skip button sits. Without the player, for example if
-     * YouTube renames it, only the button IDs are searched for, all over the screen: a label alone
-     * can also be a comment or a chat message that says "skip".
+     * Looks only inside the video player, where the skip button sits. Outside it a label alone can
+     * be a comment or a chat message that says "skip", and searching the whole screen, such as the
+     * home feed, would cost a full walk through YouTube's views on every check. If YouTube renames
+     * the player, nothing is found until [PLAYER_ID] is updated.
      */
     private fun findSkipButton(root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
         val player = root.findAccessibilityNodeInfosByViewId(PLAYER_ID).firstOrNull { it.isVisibleToUser }
-        val searchRoot = player ?: root
+            ?: return null
         for (id in SKIP_BUTTON_IDS) {
-            searchRoot.findAccessibilityNodeInfosByViewId(id).firstOrNull { it.isVisibleToUser }?.let { return it }
+            player.findAccessibilityNodeInfosByViewId(id).firstOrNull { it.isVisibleToUser }?.let { return it }
         }
-        if (player == null) return null
         for (query in SKIP_LABEL_QUERIES) {
             // The search also finds text that only contains the query; keep exact labels, so a
             // caption like "Skip to the end" is never tapped.

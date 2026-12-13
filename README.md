@@ -68,7 +68,9 @@ Each line shows an element's type, `id`, `text`, `desc` and position, indented b
 [SkipAdService.kt](app/src/main/java/app/adskipper/SkipAdService.kt), prefixed with
 `com.google.android.youtube:id/`; it is the same in every language. If the button has no ID, add its
 exact `text` or `desc` to `SKIP_BUTTON_LABELS` instead. Labels depend on the language YouTube shows.
-Then build and install again.
+Ad Skipper only looks inside the video player, so if the dump shows no element with
+`id=watch_player`, find the player's new ID (its `desc` is "Video player" in the phone's language)
+and put it in `PLAYER_ID`. Then build and install again.
 
 `adb shell uiautomator dump` shows the same, but it usually fails with "could not get idle state"
 while a video plays.
