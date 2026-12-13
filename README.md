@@ -1,5 +1,7 @@
 # Ad Skipper
 
+![The app icon in a round and a rounded-square launcher, at three sizes, and in one colour for themed icons](docs/icon.png)
+
 An Android app for personal use that taps the skip button in YouTube ads as soon as YouTube shows it.
 It runs as an accessibility service and only listens to the YouTube app. It has no internet
 permission, so it can't send anything it sees.
