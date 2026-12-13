@@ -1,4 +1,4 @@
-package app.adskipper
+package io.github.geqiao.adskipper
 
 import android.Manifest
 import android.accessibilityservice.AccessibilityService
@@ -45,7 +45,7 @@ class SkipAdService : AccessibilityService() {
 
     override fun onInterrupt() = Unit
 
-    /** Logs YouTube's screen on `adb shell am broadcast -a app.adskipper.DUMP`; see the README. */
+    /** Logs YouTube's screen when adb broadcasts [ACTION_DUMP]; see the README. */
     private val dumpReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = dumpYouTube()
     }
@@ -184,7 +184,7 @@ class SkipAdService : AccessibilityService() {
     private companion object {
         const val TAG = "AdSkipper"
         const val DUMP_TAG = "AdSkipperDump"
-        const val ACTION_DUMP = "app.adskipper.DUMP"
+        const val ACTION_DUMP = "io.github.geqiao.adskipper.DUMP"
         const val YOUTUBE_PACKAGE = "com.google.android.youtube"
 
         /**

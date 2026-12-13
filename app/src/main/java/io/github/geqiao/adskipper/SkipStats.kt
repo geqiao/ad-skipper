@@ -1,4 +1,4 @@
-package app.adskipper
+package io.github.geqiao.adskipper
 
 import android.content.Context
 

@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace = "app.adskipper"
+    namespace = "io.github.geqiao.adskipper"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "app.adskipper"
+        applicationId = "io.github.geqiao.adskipper"
         // Android 10. The app's theme needs it.
         minSdk = 29
         targetSdk = 36

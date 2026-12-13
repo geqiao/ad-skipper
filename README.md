@@ -97,13 +97,13 @@ when asked:
 
 ```sh
 adb logcat -c
-adb shell am broadcast -a app.adskipper.DUMP
+adb shell am broadcast -a io.github.geqiao.adskipper.DUMP
 adb logcat -d -s AdSkipperDump | grep -i -E 'skip|überspringen|跳过|略過'
 ```
 
 Each line shows an element's type, `id`, `text`, `desc` and position, indented by depth. Drop the
 `grep` to see the whole screen. Add the button's `id` to `SKIP_BUTTON_IDS` in
-[SkipAdService.kt](app/src/main/java/app/adskipper/SkipAdService.kt), prefixed with
+[SkipAdService.kt](app/src/main/java/io/github/geqiao/adskipper/SkipAdService.kt), prefixed with
 `com.google.android.youtube:id/`. If the button has no ID, add its exact `text` or `desc` to
 `SKIP_BUTTON_LABELS` instead; labels depend on the language YouTube shows. Ad Skipper only looks
 inside the video player, so if the dump shows no element with `id=watch_player`, find the player's
