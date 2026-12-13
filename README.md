@@ -28,9 +28,33 @@ another app's screen, and Android warns about it when you turn the service on. A
 - Android 10 or newer.
 - The official YouTube app. Tested with YouTube 21.49 on Android 17.
 
-There are no ready-made downloads yet: build the app from source as described below.
+## Install
 
-## Build
+Download `ad-skipper-<version>.apk` from the latest of this repository's
+[releases](../../releases) and open it on the phone. Android asks you to allow installs from the app
+you opened it with.
+
+To get new versions automatically, install [Obtainium](https://github.com/ImranR98/Obtainium), add
+an app with this repository's address, and install Ad Skipper from there. Obtainium checks for new
+releases and installs them; Ad Skipper itself stays without internet access.
+
+## Turn it on
+
+Open Ad Skipper, tap "Turn on or off in Android settings", choose Ad Skipper and turn it on.
+Android only lets you switch accessibility apps there, not from inside the app.
+
+If the switch is greyed out, open Settings → Apps → Ad Skipper, tap ⋮, choose "Allow restricted
+settings" and try again. Android does this for apps installed from a file; installs over USB don't
+have this restriction.
+
+After an update, Android sometimes keeps Ad Skipper switched on without running it. The app's
+screen then says so: turn it off and on again.
+
+Some phone makers, such as OPPO, OnePlus, Xiaomi and Huawei, close apps in the background
+aggressively. If skipping stops after a while, allow Ad Skipper to run in the background in the
+app's battery settings.
+
+## Build from source
 
 You need a JDK 17 or newer and the Android SDK with platform 36. The simplest way to get both is
 [Android Studio](https://developer.android.com/studio): open the project there and run it.
@@ -48,30 +72,12 @@ Then build:
 ./gradlew assembleDebug
 ```
 
-The APK ends up in `app/build/outputs/apk/debug/app-debug.apk`. It is signed with your local debug
-key, which is fine for installing it on your own phone.
-
-## Install
-
-Either way works:
-
-- **USB:** turn on USB debugging on the phone (Settings → About phone → tap "Build number" seven
-  times, then Developer options → USB debugging), plug it in and run
-  `adb install -r app/build/outputs/apk/debug/app-debug.apk`. `adb` comes with the Android SDK, in
-  `platform-tools`.
-- **File:** copy the APK to the phone and open it there. Android asks you to allow installs from
-  the app you opened it with.
-
-Then open Ad Skipper, tap "Turn on or off in Android settings", choose Ad Skipper and turn it on.
-Android only lets you switch accessibility apps there, not from inside the app.
-
-If you installed it from a file, the switch may be greyed out. Open Settings → Apps → Ad Skipper,
-tap ⋮, choose "Allow restricted settings" and try again. Installs over USB don't have this
-restriction.
-
-Some phone makers, such as OPPO, OnePlus, Xiaomi and Huawei, close apps in the background
-aggressively. If skipping stops after a while, allow Ad Skipper to run in the background in the
-app's battery settings.
+The APK ends up in `app/build/outputs/apk/debug/app-debug.apk`, signed with your local debug key.
+To install it, turn on USB debugging on the phone (Settings → About phone → tap "Build number" seven
+times, then Developer options → USB debugging), plug it in and run
+`adb install -r app/build/outputs/apk/debug/app-debug.apk`. `adb` comes with the Android SDK, in
+`platform-tools`. A debug build can't update a release build or the other way round, because their
+keys differ: uninstall the other one first.
 
 ## How it works
 
@@ -87,9 +93,8 @@ smoothly YouTube scrolls.
 
 ## When skipping stops working
 
-First open Ad Skipper. If it says skipping is off, or if you just installed a new version, turn
-it off and on again in the accessibility settings: after an update Android can keep the service
-listed as on while it no longer sees YouTube.
+First open Ad Skipper. If it says skipping is off or isn't running, turn it off and on again in
+the accessibility settings.
 
 YouTube also renames its buttons now and then. Look up the current skip button while an ad is
 playing and the button is visible. Ad Skipper writes every element of YouTube's screen to the log
@@ -120,6 +125,27 @@ adb logcat -s AdSkipper
 ```
 
 Pull requests with skip button labels in more languages are welcome.
+
+## Releases
+
+Releases are made by [release-please](https://github.com/googleapis/release-please) from the commit
+messages, which follow [Conventional Commits](https://www.conventionalcommits.org/):
+
+1. Every push to `main` updates a pull request named "chore(main): release x.y.z" with the next
+   version and its changelog. A `fix:` raises the patch version, a `feat:` the minor version, and a
+   `feat!:` the major version. Other types, such as `docs:` or `build:`, don't make a release.
+2. Merging that pull request tags the release, publishes it on GitHub and updates
+   [CHANGELOG.md](CHANGELOG.md) and `version.txt`. The release workflow then builds the APK, signs
+   it and attaches it to the release.
+
+The release key lives in four repository secrets: `KEYSTORE_BASE64` (the key file, base64-encoded),
+`RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD`. Keep a backup of the key
+outside GitHub: without it, nobody can update to a new release without uninstalling first. The
+repository must also allow GitHub Actions to create pull requests (Settings → Actions → General).
+
+To build and attach the APK to an existing release again, run the Release workflow by hand with the
+release's tag. To build a signed release on a laptop, set the same values as environment variables,
+with `RELEASE_KEYSTORE` pointing at the key file, and run `./gradlew assembleRelease`.
 
 ## Disclaimer
 
