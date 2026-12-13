@@ -46,5 +46,13 @@
             android:layout_marginTop="16dp"
             android:text="@string/restricted_hint"
             android:textAppearance="?android:attr/textAppearanceSmall" />
+
+        <!-- Which release is installed, to compare with the latest one on GitHub. -->
+        <TextView
+            android:id="@+id/version"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="32dp"
+            android:textAppearance="?android:attr/textAppearanceSmall" />
     </LinearLayout>
 </FrameLayout>

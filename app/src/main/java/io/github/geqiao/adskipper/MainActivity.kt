@@ -12,7 +12,10 @@ import android.view.accessibility.AccessibilityManager
 import android.widget.Button
 import android.widget.TextView
 
-/** Shows whether skipping works and how many ads it skipped, and links to the switch. */
+/**
+ * Shows whether skipping works, how many ads it skipped and which version is installed, and links
+ * to the switch.
+ */
 class MainActivity : Activity() {
 
     private val handler = Handler(Looper.getMainLooper())
@@ -24,6 +27,8 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.open_settings).setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
+        val version = packageManager.getPackageInfo(packageName, 0).versionName
+        findViewById<TextView>(R.id.version).text = getString(R.string.version, version)
     }
 
     override fun onResume() {
