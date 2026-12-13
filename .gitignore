@@ -4,3 +4,8 @@ build/
 local.properties
 .idea/
 *.iml
+
+# Signing keys never belong in the repo
+*.jks
+*.keystore
+release.env

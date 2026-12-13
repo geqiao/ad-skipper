@@ -1,0 +1,12 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "f0f2eaaae7650783df5ca7a70eb9f77be57c403f",
+  "packages": {
+    ".": {
+      "release-type": "simple",
+      "package-name": "ad-skipper",
+      "include-component-in-tag": false,
+      "changelog-path": "CHANGELOG.md"
+    }
+  }
+}
