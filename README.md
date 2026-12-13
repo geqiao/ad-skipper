@@ -49,22 +49,29 @@ tap ⋮, choose "Allow restricted settings" and try again.
 
 ## When skipping stops working
 
-YouTube renames its buttons now and then. Look up the current skip button while an ad is playing
-and the button is visible:
+First open Ad Skipper. If it says skipping is off, or if you just installed a new version, turn
+it off and on again in the accessibility settings: after an update Android can keep the service
+listed as on while it no longer sees YouTube.
+
+YouTube also renames its buttons now and then. Look up the current skip button while an ad is
+playing and the button is visible. Ad Skipper writes every element of YouTube's screen to the log
+when asked:
 
 ```sh
-adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml
-grep -o '<node[^>]*>' ui.xml | grep -i -E 'skip|überspringen|跳过|略過'
+adb logcat -c
+adb shell am broadcast -a app.adskipper.DUMP
+adb logcat -d -s AdSkipperDump | grep -i -E 'skip|überspringen|跳过|略過'
 ```
 
-If the dump fails with "could not get idle state", the playing video keeps the screen busy. Pause
-the ad (the skip button stays on screen) and run it again.
+Each line shows an element's type, `id`, `text`, `desc` and position, indented by depth. Drop the
+`grep` to see the whole screen. Add the button's `id` to `SKIP_BUTTON_IDS` in
+[SkipAdService.kt](app/src/main/java/app/adskipper/SkipAdService.kt), prefixed with
+`com.google.android.youtube:id/`; it is the same in every language. If the button has no ID, add its
+exact `text` or `desc` to `SKIP_BUTTON_LABELS` instead. Labels depend on the language YouTube shows.
+Then build and install again.
 
-Each node shows a `resource-id`, a `text` and a `content-desc`. Add the button's `resource-id` to
-`SKIP_BUTTON_IDS` in [SkipAdService.kt](app/src/main/java/app/adskipper/SkipAdService.kt); it is
-the same in every language. If the button has no ID, add its exact `text` or `content-desc` to
-`SKIP_BUTTON_LABELS` instead. Labels depend on the language YouTube shows. Then build and install
-again.
+`adb shell uiautomator dump` shows the same, but it usually fails with "could not get idle state"
+while a video plays.
 
 To see what the service does while you watch:
 

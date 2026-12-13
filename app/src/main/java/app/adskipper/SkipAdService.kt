@@ -1,7 +1,13 @@
 package app.adskipper
 
+import android.Manifest
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
+import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Path
 import android.graphics.Rect
 import android.os.Handler
@@ -39,9 +45,24 @@ class SkipAdService : AccessibilityService() {
 
     override fun onInterrupt() = Unit
 
+    /** Logs YouTube's screen on `adb shell am broadcast -a app.adskipper.DUMP`; see the README. */
+    private val dumpReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = dumpYouTube()
+    }
+
+    /**
+     * Only senders that hold the DUMP permission, such as adb, can ask for a dump. RECEIVER_EXPORTED
+     * came with Android 13; older versions ignore the flag, and their receivers are exported anyway.
+     */
+    @SuppressLint("InlinedApi")
+    override fun onServiceConnected() {
+        registerReceiver(dumpReceiver, IntentFilter(ACTION_DUMP), Manifest.permission.DUMP, null, RECEIVER_EXPORTED)
+    }
+
     override fun onDestroy() {
         handler.removeCallbacks(search)
         handler.removeCallbacks(check)
+        runCatching { unregisterReceiver(dumpReceiver) }
         super.onDestroy()
     }
 
@@ -49,10 +70,38 @@ class SkipAdService : AccessibilityService() {
         val button = findShownSkipButton(youTubeRoots()) ?: return
         if (tap(button)) {
             lastTapAt = SystemClock.uptimeMillis()
-            tappedButton = "${button.viewIdResourceName ?: button.text ?: button.contentDescription}"
+            tappedButton = describe(button)
             handler.postDelayed(check, COOLDOWN_MS)
         }
     }
+
+    /**
+     * Writes every element of YouTube's screen to the log, one line each, indented by depth. Unlike
+     * `uiautomator dump` it works while a video plays, and it also lists elements that apps draw
+     * themselves instead of as Android views.
+     */
+    private fun dumpYouTube() {
+        val roots = youTubeRoots()
+        if (roots.isEmpty()) Log.i(DUMP_TAG, "YouTube is not on screen")
+        roots.forEach { dumpNode(it, depth = 0) }
+    }
+
+    private fun dumpNode(node: AccessibilityNodeInfo, depth: Int) {
+        Log.i(DUMP_TAG, "  ".repeat(depth) + describe(node))
+        for (i in 0 until node.childCount) node.getChild(i)?.let { dumpNode(it, depth + 1) }
+    }
+
+    private fun describe(node: AccessibilityNodeInfo) = buildString {
+        append(node.className?.toString()?.substringAfterLast('.'))
+        node.viewIdResourceName?.let { append(" id=").append(it.substringAfter(":id/")) }
+        node.text?.let { append(" text=\"").append(it.oneLine()).append('"') }
+        node.contentDescription?.let { append(" desc=\"").append(it.oneLine()).append('"') }
+        if (node.isClickable) append(" clickable")
+        if (!node.isVisibleToUser) append(" hidden")
+        append(' ').append(Rect().also(node::getBoundsInScreen).toShortString())
+    }
+
+    private fun CharSequence.oneLine() = toString().replace('\n', ' ').take(80)
 
     /**
      * Counts a skip only once the button has gone. A tap is accepted before anything happens, so
@@ -83,14 +132,22 @@ class SkipAdService : AccessibilityService() {
         return roots.ifEmpty { listOfNotNull(rootInActiveWindow?.takeIf { it.isYouTube() }) }
     }
 
+    /**
+     * Looks inside the video player, where the skip button sits. Without the player, for example if
+     * YouTube renames it, only the button IDs are searched for, all over the screen: a label alone
+     * can also be a comment or a chat message that says "skip".
+     */
     private fun findSkipButton(root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+        val player = root.findAccessibilityNodeInfosByViewId(PLAYER_ID).firstOrNull { it.isVisibleToUser }
+        val searchRoot = player ?: root
         for (id in SKIP_BUTTON_IDS) {
-            root.findAccessibilityNodeInfosByViewId(id).firstOrNull { it.isVisibleToUser }?.let { return it }
+            searchRoot.findAccessibilityNodeInfosByViewId(id).firstOrNull { it.isVisibleToUser }?.let { return it }
         }
+        if (player == null) return null
         for (query in SKIP_LABEL_QUERIES) {
             // The search also finds text that only contains the query; keep exact labels, so a
-            // video titled "Skip the intro" is never tapped.
-            root.findAccessibilityNodeInfosByText(query)
+            // caption like "Skip to the end" is never tapped.
+            player.findAccessibilityNodeInfosByText(query)
                 .firstOrNull { it.isVisibleToUser && (it.text.isSkipLabel() || it.contentDescription.isSkipLabel()) }
                 ?.let { return it }
         }
@@ -104,7 +161,10 @@ class SkipAdService : AccessibilityService() {
      */
     private fun tap(button: AccessibilityNodeInfo): Boolean {
         val clickable = generateSequence(button) { it.parent }.take(CLICK_LEVELS).firstOrNull { it.isClickable }
-        if (clickable?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) return true
+        if (clickable?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) {
+            Log.i(TAG, "Clicked ${describe(clickable)}")
+            return true
+        }
 
         val bounds = Rect().also(button::getBoundsInScreen)
         if (bounds.isEmpty) return false
@@ -112,6 +172,7 @@ class SkipAdService : AccessibilityService() {
         val gesture = GestureDescription.Builder()
             .addStroke(GestureDescription.StrokeDescription(path, 0, TAP_DURATION_MS))
             .build()
+        Log.i(TAG, "Tapping the centre of ${describe(button)}")
         return dispatchGesture(gesture, null, null)
     }
 
@@ -122,6 +183,8 @@ class SkipAdService : AccessibilityService() {
 
     private companion object {
         const val TAG = "AdSkipper"
+        const val DUMP_TAG = "AdSkipperDump"
+        const val ACTION_DUMP = "app.adskipper.DUMP"
         const val YOUTUBE_PACKAGE = "com.google.android.youtube"
 
         /**
@@ -140,13 +203,16 @@ class SkipAdService : AccessibilityService() {
         /** The found node, its parent and grandparent: enough to reach the button around a label. */
         const val CLICK_LEVELS = 3
 
-        /** View IDs of the skip button. They don't depend on the phone's language. */
-        val SKIP_BUTTON_IDS = listOf(
-            "$YOUTUBE_PACKAGE:id/skip_ad_button",
-            "$YOUTUBE_PACKAGE:id/modern_skip_ad_text",
-        )
+        /** The video player; ads and their skip button are drawn inside it (YouTube 21.49). */
+        const val PLAYER_ID = "$YOUTUBE_PACKAGE:id/watch_player"
 
-        /** Exact labels of the skip button, ignoring case, in the languages YouTube may show. */
+        /** View IDs of the skip button (YouTube 21.49). They don't depend on the phone's language. */
+        val SKIP_BUTTON_IDS = listOf("$YOUTUBE_PACKAGE:id/skip_ad_button")
+
+        /**
+         * Exact labels of the skip button, ignoring case, in the languages YouTube may show. YouTube
+         * 21.49 in Chinese shows "跳过" with the description "跳过广告"; the others are unconfirmed.
+         */
         val SKIP_BUTTON_LABELS = listOf(
             "Skip", "Skip ad", "Skip ads",
             "Überspringen", "Werbung überspringen", "Anzeige überspringen",
@@ -154,7 +220,7 @@ class SkipAdService : AccessibilityService() {
         )
 
         /**
-         * What the label search looks for. Each search walks all of YouTube's views, and it finds
+         * What the label search looks for. Each search walks all of the player's views, and it finds
          * any text that contains the query, ignoring case, so a label that contains another one
          * ("Skip ad" contains "Skip") needs no search of its own.
          */
