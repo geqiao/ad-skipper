@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/geqiao/ad-skipper/compare/v1.1.1...v1.2.0) (2026-12-13)
+
+
+### Features
+
+* show the installed version on the app screen ([10c375e](https://github.com/geqiao/ad-skipper/commit/10c375ef37d8dc528c9603a6bee1e7197bd2458e))
+
 ## [1.1.1](https://github.com/geqiao/ad-skipper/compare/v1.1.0...v1.1.1) (2026-12-13)
 
 
