@@ -141,26 +141,36 @@ class SkipAdService : AccessibilityService() {
     }
 
     /**
-     * Looks only inside the video player, where the skip button sits. Outside it a label alone can
-     * be a comment or a chat message that says "skip", and searching the whole screen, such as the
-     * home feed, would cost a full walk through YouTube's views on every check. If YouTube renames
-     * the player, nothing is found until [PLAYER_ID] is updated.
+     * Finds the button by its ID anywhere on YouTube's screen, which is safe because the ID is the
+     * skip button's own. Labels are only accepted inside the video's area: elsewhere a label alone
+     * can be a comment or a chat message that says "skip". Without a video on screen, such as on
+     * the home feed, the label search is left out.
      */
     private fun findSkipButton(root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
-        val player = root.findAccessibilityNodeInfosByViewId(PLAYER_ID).firstOrNull { it.isVisibleToUser }
-            ?: return null
         for (id in SKIP_BUTTON_IDS) {
-            player.findAccessibilityNodeInfosByViewId(id).firstOrNull { it.isVisibleToUser }?.let { return it }
+            root.findAccessibilityNodeInfosByViewId(id).firstOrNull { it.isVisibleToUser }?.let { return it }
         }
+        val area = playerArea(root) ?: return null
         for (query in SKIP_LABEL_QUERIES) {
             // The search also finds text that only contains the query; keep exact labels, so a
             // caption like "Skip to the end" is never tapped.
-            player.findAccessibilityNodeInfosByText(query)
-                .firstOrNull { it.isVisibleToUser && (it.text.isSkipLabel() || it.contentDescription.isSkipLabel()) }
+            root.findAccessibilityNodeInfosByText(query)
+                .firstOrNull {
+                    it.isVisibleToUser && area.contains(it.bounds()) &&
+                        (it.text.isSkipLabel() || it.contentDescription.isSkipLabel())
+                }
                 ?.let { return it }
         }
         return null
     }
+
+    /** Where the video plays, from the first of [PLAYER_AREA_IDS] on screen. */
+    private fun playerArea(root: AccessibilityNodeInfo): Rect? =
+        PLAYER_AREA_IDS.firstNotNullOfOrNull { id ->
+            root.findAccessibilityNodeInfosByViewId(id).firstOrNull { it.isVisibleToUser }?.bounds()
+        }
+
+    private fun AccessibilityNodeInfo.bounds() = Rect().also(::getBoundsInScreen)
 
     /**
      * Clicks the button the way a screen reader does, or taps its centre if nothing close by takes
@@ -216,8 +226,14 @@ class SkipAdService : AccessibilityService() {
         /** The found node, its parent and grandparent: enough to reach the button around a label. */
         private const val CLICK_LEVELS = 3
 
-        /** The video player; ads and their skip button are drawn inside it (YouTube 21.49). */
-        private const val PLAYER_ID = "$YOUTUBE_PACKAGE:id/watch_player"
+        /**
+         * Views that cover exactly the video (YouTube 21.49): the player on phones, and the overlay
+         * drawn over the video, which is the only one of them on tablets.
+         */
+        private val PLAYER_AREA_IDS = listOf(
+            "$YOUTUBE_PACKAGE:id/watch_player",
+            "$YOUTUBE_PACKAGE:id/watch_while_time_bar_view_overlay",
+        )
 
         /** View IDs of the skip button (YouTube 21.49). They don't depend on the phone's language. */
         private val SKIP_BUTTON_IDS = listOf("$YOUTUBE_PACKAGE:id/skip_ad_button")
@@ -233,7 +249,7 @@ class SkipAdService : AccessibilityService() {
         )
 
         /**
-         * What the label search looks for. Each search walks all of the player's views, and it finds
+         * What the label search looks for. Each search walks all of YouTube's views, and it finds
          * any text that contains the query, ignoring case, so a label that contains another one
          * ("Skip ad" contains "Skip") needs no search of its own.
          */

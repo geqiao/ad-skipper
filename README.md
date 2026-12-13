@@ -16,8 +16,7 @@ it, so you don't have to.
 Ad Skipper runs as an Android accessibility service. That is the only way an app can see and tap
 another app's screen, and Android warns about it when you turn the service on. Ad Skipper:
 
-- listens only to the YouTube app (`com.google.android.youtube`) and looks for the skip button
-  only inside its video player;
+- listens only to the YouTube app (`com.google.android.youtube`) and only taps its skip button;
 - writes YouTube's screen to the phone's log only when you ask for it over USB, to find renamed
   buttons (see below);
 - has no internet permission, so it can't send anything it sees anywhere;
@@ -82,8 +81,9 @@ keys differ: uninstall the other one first.
 ## How it works
 
 Whenever YouTube's screen changes, Ad Skipper waits a quarter of a second for the changes to settle
-and then looks inside YouTube's video player for the skip button: first by its view ID, which is
-the same in every language, then by its exact label ("Skip", "跳过", "Überspringen" and a few more).
+and then looks for the skip button: first by its view ID, which is the same in every language, then
+by its exact label ("Skip", "跳过", "Überspringen" and a few more) inside the area where the video
+plays.
 It clicks the button the way a screen reader does, and a second later checks that the button is
 gone before it counts a skip.
 
@@ -110,10 +110,10 @@ Each line shows an element's type, `id`, `text`, `desc` and position, indented b
 `grep` to see the whole screen. Add the button's `id` to `SKIP_BUTTON_IDS` in
 [SkipAdService.kt](app/src/main/java/io/github/geqiao/adskipper/SkipAdService.kt), prefixed with
 `com.google.android.youtube:id/`. If the button has no ID, add its exact `text` or `desc` to
-`SKIP_BUTTON_LABELS` instead; labels depend on the language YouTube shows. Ad Skipper only looks
-inside the video player, so if the dump shows no element with `id=watch_player`, find the player's
-new ID (its `desc` is "Video player" in the phone's language) and put it in `PLAYER_ID`. Then build
-and install again.
+`SKIP_BUTTON_LABELS` instead; labels depend on the language YouTube shows. Labels only count inside
+the video's area, which Ad Skipper takes from `id=watch_player` (phones) or
+`id=watch_while_time_bar_view_overlay` (tablets); if the dump shows neither, add the ID of a view
+that covers exactly the video to `PLAYER_AREA_IDS`. Then build and install again.
 
 `adb shell uiautomator dump` shows the same, but it usually fails with "could not get idle state"
 while a video plays.
