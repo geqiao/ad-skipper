@@ -40,12 +40,13 @@ Either way works:
 - **File:** copy the APK to the phone and open it there. Android asks you to allow installs from
   the app you opened it with.
 
-Then open Ad Skipper and tap "Open accessibility settings", choose Ad Skipper and turn it on.
-Android warns that the app can see and control the screen; that is how it finds and taps the
-button.
+Then open Ad Skipper and tap "Turn on or off in Android settings", choose Ad Skipper and turn it
+on. Android only lets you switch accessibility apps there, not from inside the app. Android warns
+that the app can see and control the screen; that is how it finds and taps the button.
 
 If you installed it from a file, the switch may be greyed out. Open Settings → Apps → Ad Skipper,
-tap ⋮, choose "Allow restricted settings" and try again.
+tap ⋮, choose "Allow restricted settings" and try again. Installs over USB don't have this
+restriction, so the menu entry doesn't appear for them.
 
 ## When skipping stops working
 

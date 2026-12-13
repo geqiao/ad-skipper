@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
+import android.view.View
 import android.view.accessibility.AccessibilityManager
 import android.widget.Button
 import android.widget.TextView
@@ -22,8 +23,9 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        findViewById<TextView>(R.id.status)
-            .setText(if (isSkipServiceOn()) R.string.status_on else R.string.status_off)
+        val on = isSkipServiceOn()
+        findViewById<TextView>(R.id.status).setText(if (on) R.string.status_on else R.string.status_off)
+        findViewById<TextView>(R.id.restricted_hint).visibility = if (on) View.GONE else View.VISIBLE
         findViewById<TextView>(R.id.count).text = getString(R.string.ads_skipped, SkipStats.count(this))
     }
 

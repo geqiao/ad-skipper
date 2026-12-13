@@ -35,6 +35,15 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
+            android:text="@string/settings_note"
+            android:textAppearance="?android:attr/textAppearanceSmall" />
+
+        <!-- Only shown while skipping is off: the greyed-out switch can only stop turning it on. -->
+        <TextView
+            android:id="@+id/restricted_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
             android:text="@string/restricted_hint"
             android:textAppearance="?android:attr/textAppearanceSmall" />
     </LinearLayout>
