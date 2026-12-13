@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/geqiao/ad-skipper/compare/v1.1.0...v1.1.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* find the skip button on tablets, where youtube has no watch_player view ([6fb63ae](https://github.com/geqiao/ad-skipper/commit/6fb63aedbd58aebc6a70c2afd55506bc329df9cc))
+
 ## [1.1.0](https://github.com/geqiao/ad-skipper-dev/compare/v1.0.0...v1.1.0) (2026-12-13)
 
 
