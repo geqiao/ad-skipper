@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/geqiao/ad-skipper/compare/v1.2.0...v1.3.0) (2026-12-14)
+
+
+### Features
+
+* show when the last ad was skipped and notify when the phone stops ad skipper ([78ab52b](https://github.com/geqiao/ad-skipper/commit/78ab52b5a364fd492a6c09ca6508fc7ddda8c8af))
+
 ## [1.2.0](https://github.com/geqiao/ad-skipper/compare/v1.1.1...v1.2.0) (2026-12-13)
 
 
