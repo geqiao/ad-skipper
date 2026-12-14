@@ -9,7 +9,8 @@ it, so you don't have to.
 - It doesn't skip earlier than YouTube allows, and it doesn't block ads. Ads that can't be skipped
   still play to the end.
 - It works in the official YouTube app, also in picture-in-picture and split screen.
-- It counts the ads it skipped, so you can see that it works.
+- It counts the ads it skipped and shows when it skipped the last one, so you can see that it works.
+- It notifies you when the phone has stopped it, so skipping doesn't quietly end.
 
 ## Privacy
 
@@ -20,7 +21,7 @@ another app's screen, and Android warns about it when you turn the service on. A
 - writes YouTube's screen to the phone's log only when you ask for it over USB, to find renamed
   buttons (see below);
 - has no internet permission, so it can't send anything it sees anywhere;
-- stores nothing but the number of skipped ads.
+- stores nothing but the number of skipped ads and the time of the last skip.
 
 ## Requirements
 
@@ -50,8 +51,10 @@ After an update, Android sometimes keeps Ad Skipper switched on without running 
 screen then says so: turn it off and on again.
 
 Some phone makers, such as OPPO, OnePlus, Xiaomi and Huawei, close apps in the background
-aggressively. If skipping stops after a while, allow Ad Skipper to run in the background in the
-app's battery settings.
+aggressively, and closing Ad Skipper also switches its accessibility service off. Allow Ad Skipper
+to run in the background in the app's battery settings. If the phone stops it anyway, Ad Skipper
+notices within about 15 minutes and posts a notification ("Ad Skipper was stopped"); tap it and
+turn Ad Skipper back on. For that, allow its notifications when it asks the first time.
 
 ## Build from source
 

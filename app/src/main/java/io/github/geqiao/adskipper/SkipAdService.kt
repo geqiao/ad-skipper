@@ -58,6 +58,8 @@ class SkipAdService : AccessibilityService() {
     override fun onServiceConnected() {
         registerReceiver(dumpReceiver, IntentFilter(ACTION_DUMP), Manifest.permission.DUMP, null, RECEIVER_EXPORTED)
         running = this
+        ServiceWatchdog.cancelNotification(this)
+        ServiceWatchdog.schedule(this)
     }
 
     override fun onDestroy() {

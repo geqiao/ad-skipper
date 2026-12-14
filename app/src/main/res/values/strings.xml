@@ -8,6 +8,11 @@
     <string name="status_off">Skipping is off. Turn on Ad Skipper in the accessibility settings.</string>
     <string name="ads_skipped">Ads skipped: %1$d</string>
     <string name="version">Version %1$s</string>
+    <string name="last_skip">Last skip: %1$s</string>
+    <string name="last_skip_never">No ad skipped yet.</string>
+    <string name="channel_stopped">Skipping stopped</string>
+    <string name="stopped_title">Ad Skipper was stopped</string>
+    <string name="stopped_text">Your phone switched it off. Tap to turn it back on.</string>
     <string name="open_settings">Turn on or off in Android settings</string>
     <string name="settings_note">Android doesn\'t let apps turn themselves on or off for accessibility. The switch is in Android\'s accessibility settings, under Ad Skipper.</string>
     <string name="restricted_hint">Is the Ad Skipper switch greyed out there? Open Settings → Apps → Ad Skipper, tap ⋮ and choose \"Allow restricted settings\", then try again.</string>
